@@ -60,11 +60,20 @@ jobs:
           path: |
             dist/mitcad-axis-bridge.exe
             THIRD_PARTY_LICENSES.txt
+      # A release for each new version: when main gets a version that has no
+      # release yet (src/mitcad_axis_bridge/__init__.py), or for a pushed v* tag.
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/mitcad-axis-bridge.exe THIRD_PARTY_LICENSES.txt \
-            --title "MitCad axis bridge ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
+          version=$(python -c "import mitcad_axis_bridge; print(mitcad_axis_bridge.__version__)")
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag exists already: nothing to publish."
+            exit 0
+          fi
+          gh release create "$tag" dist/mitcad-axis-bridge.exe THIRD_PARTY_LICENSES.txt \
+            --target "$GITHUB_SHA" --title "MitCad axis bridge $version" \
+            --notes-file packaging/release-notes.md

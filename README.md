@@ -137,8 +137,9 @@ python -m pytest
 ```
 
 The Windows executable is built by GitHub Actions
-(`.github/workflows/build.yml`) for every change, and published as a release
-for every `v*` tag.
+(`.github/workflows/build.yml`) for every change. A release is published when
+`main` gets a new version number (`src/mitcad_axis_bridge/__init__.py`), or
+for a pushed `v*` tag.
 
 ## Licence
 
