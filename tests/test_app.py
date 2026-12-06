@@ -74,17 +74,18 @@ def labels(tray):
     return [item.label() for item in tray.icon.menu.items if isinstance(item, FakeItem)]
 
 
-def test_the_icon_follows_mitcad_and_rotatrix(fake_pystray, settings):
+def test_the_icon_shows_the_state_of_mitcad_and_rotatrix(fake_pystray, settings):
     from mitcad_axis_bridge import icon as icons
     from mitcad_axis_bridge.app import Tray
     status = Status()
-    tray = Tray(status, IdleBridge(), settings, autostarted=True, language="en")
+    tray = Tray(status, IdleBridge(), settings, "en")
     tray.run()
-    assert not tray.icon.visible  # started with Windows, MitCad closed: no icon
+    assert tray.icon.visible  # always shown, grey while MitCad is closed
     assert "MitCad: not running" in labels(tray)
+    assert tray._image(status.get()).getpixel((32, 32))[:3] == icons.GREY
 
     status.update(mitcad_running=True)
-    assert tray.icon.visible and "MitCad: starting…" in labels(tray)
+    assert "MitCad: starting…" in labels(tray)
     status.update(mitcad_connected=True)
     assert tray.icon.icon == tray._image(status.get())
     assert tray._image(status.get()).getpixel((32, 32))[:3] == icons.AMBER
@@ -93,23 +94,37 @@ def test_the_icon_follows_mitcad_and_rotatrix(fake_pystray, settings):
     assert tray._image(status.get()).getpixel((32, 32))[:3] == icons.GREEN
 
     status.update(mitcad_running=False, mitcad_connected=False, rotatrix_connected=False)
-    assert not tray.icon.visible  # MitCad closed: the icon goes
+    assert tray.icon.visible and "MitCad: not running" in labels(tray)
 
 
-def test_a_manual_start_shows_the_icon_and_says_so_once(fake_pystray, settings):
-    from mitcad_axis_bridge.app import Tray
-    tray = Tray(Status(), IdleBridge(), settings, autostarted=False, language="fr")
+@pytest.mark.parametrize("announce, language, expected", [
+    ("installed", "en", "Installed successfully (version"),
+    ("installed", "fr", "Installé avec succès (version"),
+    ("updated", "fr", "Mis à jour en version"),
+])
+def test_an_installation_or_update_is_announced(fake_pystray, settings, monkeypatch, announce, language, expected):
+    from mitcad_axis_bridge import __version__, app
+    monkeypatch.setattr(app, "NOTIFY_DELAY", 0.0)
+    tray = app.Tray(Status(), IdleBridge(), settings, language, announce)
     tray.run()
-    assert tray.icon.visible and "démarre avec Windows" in tray.icon.notes[0]
-    again = Tray(Status(), IdleBridge(), settings, autostarted=False, language="fr")
-    again.run()
-    assert "Le pont fonctionne" in again.icon.notes[0]
+    deadline = time.monotonic() + 2
+    while not tray.icon.notes and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert tray.icon.notes and tray.icon.notes[0].startswith(expected) and __version__ in tray.icon.notes[0]
+
+
+def test_a_plain_start_announces_nothing(fake_pystray, settings):
+    from mitcad_axis_bridge.app import Tray
+    tray = Tray(Status(), IdleBridge(), settings, "en")
+    tray.run()
+    time.sleep(0.05)
+    assert tray.icon.notes == []
 
 
 def test_quit_stops_the_bridge_and_the_icon(fake_pystray, settings):
     from mitcad_axis_bridge.app import Tray
     bridge = IdleBridge()
-    tray = Tray(Status(), bridge, settings, autostarted=False, language="en")
+    tray = Tray(Status(), bridge, settings, "en")
     quit_item = next(i for i in tray.icon.menu.items if isinstance(i, FakeItem) and i.text == "Quit")
     quit_item.action()
     assert bridge.stopped and tray.icon.stopped
@@ -151,3 +166,73 @@ def test_the_executable_icon_can_be_written(tmp_path):
     path = tmp_path / "icon.ico"
     icon.save_ico(str(path))
     assert path.stat().st_size > 1000
+
+
+def test_a_download_installs_itself_and_starts_the_installed_copy(monkeypatch):
+    from mitcad_axis_bridge import app
+    calls = []
+    monkeypatch.setattr(desktop, "needs_install", lambda: True)
+    monkeypatch.setattr(desktop, "ask_running_instance_to_quit", lambda: calls.append("quit") or True)
+    monkeypatch.setattr(desktop, "install", lambda version: calls.append(("install", version)) or False)
+    monkeypatch.setattr(desktop, "launch", lambda exe, *args: calls.append(("launch", args)))
+    assert app.main([]) == 0
+    assert calls == ["quit", ("install", app.__version__), ("launch", ("--installed",))]
+
+
+def test_a_newer_download_updates(monkeypatch):
+    from mitcad_axis_bridge import app
+    launched = []
+    monkeypatch.setattr(desktop, "needs_install", lambda: True)
+    monkeypatch.setattr(desktop, "ask_running_instance_to_quit", lambda: True)
+    monkeypatch.setattr(desktop, "install", lambda version: True)
+    monkeypatch.setattr(desktop, "launch", lambda exe, *args: launched.append(args))
+    app.main([])
+    assert launched == [("--updated",)]
+
+
+def test_an_update_waits_for_the_running_bridge(monkeypatch):
+    from mitcad_axis_bridge import app
+    shown = []
+    monkeypatch.setattr(desktop, "needs_install", lambda: True)
+    monkeypatch.setattr(desktop, "ask_running_instance_to_quit", lambda: False)
+    monkeypatch.setattr(desktop, "install", lambda version: pytest.fail("must not install"))
+    monkeypatch.setattr(desktop, "message_box", lambda text, title=None: shown.append(text))
+    assert app.main([]) == 1 and shown
+
+
+@pytest.mark.parametrize("answer", [True, False])
+def test_uninstall_asks_first(monkeypatch, answer):
+    from mitcad_axis_bridge import app
+    done = []
+    monkeypatch.setattr(desktop, "ask_yes_no", lambda text, title=None: answer)
+    monkeypatch.setattr(desktop, "ask_running_instance_to_quit", lambda: done.append("quit") or True)
+    monkeypatch.setattr(desktop, "uninstall", lambda: done.append("uninstall"))
+    monkeypatch.setattr(desktop, "message_box", lambda text, title=None: done.append("told"))
+    assert app.main(["--uninstall"]) == 0
+    assert done == (["quit", "uninstall", "told"] if answer else [])
+
+
+def test_a_shortcut_path_with_an_apostrophe_is_quoted(tmp_path):
+    link = tmp_path / "Start Menu" / "MitCad axis bridge.lnk"
+    target = tmp_path / "O'Brien" / "mitcad-axis-bridge.exe"
+    command = desktop.powershell_shortcut_command(link, target)
+    assert command[:3] == ["powershell", "-NoProfile", "-NonInteractive"]
+    assert "'" + str(target).replace("'", "''") + "'" in command[-1]
+
+
+def test_the_install_folder_is_removed_after_exit(tmp_path):
+    command = desktop.cleanup_command(tmp_path / "MitCad axis bridge")
+    assert command[:2] == ["cmd", "/c"] and "rmdir /s /q" in command[2] and "MitCad axis bridge" in command[2]
+
+
+def test_python_runs_need_no_install():
+    assert desktop.needs_install() is False  # not the packaged executable
+
+
+def test_portable_mode_does_not_install(monkeypatch, fake_pystray):
+    from mitcad_axis_bridge import app
+    monkeypatch.setattr(desktop, "needs_install", lambda: True)
+    monkeypatch.setattr(desktop, "install", lambda version: pytest.fail("must not install"))
+    monkeypatch.setattr(desktop, "claim_single_instance", lambda: False)  # stop right after the install step
+    monkeypatch.setattr(desktop, "message_box", lambda text, title=None: None)
+    assert app.main(["--portable"]) == 0
