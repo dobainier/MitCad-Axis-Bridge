@@ -14,25 +14,25 @@ mouse keeps working as usual. In a 2D sketch the ball only pans and zooms.
 2. Run it. Windows may first say "Windows protected your PC" because the
    file is not signed: click **More info**, then **Run anyway**.
 
-That's all. The bridge runs in the background and starts with Windows. Its
-icon appears near the clock while MitCad is open and goes when MitCad
-closes; the connection to Rotatrix follows MitCad the same way.
+It installs itself in a few seconds (in your user folder, no administrator
+rights needed) and says so in a notification. It then starts with Windows
+and keeps an icon near the clock: the ball is grey while MitCad is closed,
+amber while waiting for the Rotatrix app, green when both are connected. It
+connects to MitCad when MitCad opens and lets Rotatrix go when MitCad closes.
+While it waits it does almost nothing: it checks for MitCad every two
+seconds.
 
-Right-click the icon for:
+Right-click the icon for the connections' state, **Open the log** (to report
+a problem), **Start with Windows**, **Uninstall…** and **Quit**. It is also
+in the Start menu.
 
-- the state of the MitCad and Rotatrix connections (the ball is green when
-  both are connected, amber while waiting for Rotatrix, grey while waiting
-  for MitCad);
-- **Open the log**, to report a problem;
-- **Start with Windows**, on by default;
-- **Quit**.
+To update, download the new version and run it: it replaces the installed
+one. To uninstall, choose **Uninstall…** in the icon's menu, or uninstall
+"MitCad axis bridge" in Windows Settings, Apps. The downloaded file can then
+be deleted.
 
 Requirements: Windows 10 or 11, MitCad 0.82 or newer, the Rotatrix app
 1.6.0 or newer.
-
-To uninstall: right-click the icon, untick **Start with Windows**, choose
-**Quit**, and delete the file. Its log and settings are in
-`%LOCALAPPDATA%\MitCad axis bridge`.
 
 ## Rotatrix buttons
 
@@ -74,6 +74,9 @@ page, Mouse and Trackpad tab (it also reverses the wheel of other mice in
 MitCad, not the scrolling of lists).
 
 ## How it works
+
+Rotatrix developers: see [docs/INTEGRATING.md](docs/INTEGRATING.md) for
+shipping this bridge, or for building MitCad support into the Rotatrix app.
 
 The bridge is a small separate program. It talks to the Rotatrix app through
 the [OpenAxis SDK](https://openaxis.rotatrix.com/) and to MitCad through
@@ -152,6 +155,9 @@ an independent project, not made or endorsed by either.
 
 ## Changes
 
+- **0.6.0**: installs itself (Start menu, Windows' installed apps, start with
+  Windows) and announces it; Uninstall… in the icon's menu; updates by
+  running a newer download; the icon always shows; `--portable` mode.
 - **0.5.1**: the full licence texts of the bundled software in
   `THIRD_PARTY_LICENSES.txt`.
 - **0.5.0**: Windows executable with a tray icon; starts with Windows, shows

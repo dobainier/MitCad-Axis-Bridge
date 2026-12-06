@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The tray application: the bridge in the background, with an icon while MitCad runs.
+"""The tray application: the bridge in the background, with an icon near the clock.
 
 The bridge runs on its own thread (asyncio); the tray icon (pystray) runs on
-the main thread. Started with Windows, it waits for MitCad without a visible
-icon; the icon appears when MitCad starts and goes when MitCad closes, and the
-Rotatrix connection follows MitCad the same way.
+the main thread. Started with Windows, it waits for MitCad (a grey ball),
+connects while MitCad runs, and lets Rotatrix go when MitCad closes.
+
+The downloaded executable installs itself on its first run (see
+``desktop.install``); ``--uninstall`` removes it, as Windows' installed apps
+list does.
 """
 from __future__ import annotations
 
@@ -12,7 +15,6 @@ import asyncio
 import logging
 import sys
 import threading
-import time
 import webbrowser
 from logging.handlers import RotatingFileHandler
 
@@ -21,8 +23,8 @@ from .status import Snapshot, Status
 
 log = logging.getLogger("mitcad_axis_bridge.app")
 
-PROJECT_URL = "https://github.com/dobainier/MitCad-Axis-Bridge"
-SHOW_AT_START = 15.0  # s, the icon shows this long after a manual start, even without MitCad
+PROJECT_URL = desktop.PROJECT_URL
+NOTIFY_DELAY = 1.5  # s, after the icon appears: Windows drops a balloon sent at once
 
 TEXT = {
     "en": {
@@ -35,11 +37,16 @@ TEXT = {
         "open_log": "Open the log",
         "autostart": "Start with Windows",
         "help": "Help",
+        "uninstall": "Uninstall…",
         "quit": "Quit",
-        "running": "The bridge is running. Its icon shows while MitCad is open.",
-        "first_run": "The bridge runs in the background and starts with Windows. "
-                     "Its icon shows while MitCad is open; right-click it for the options.",
-        "already": "The MitCad axis bridge is already running. Its icon shows while MitCad is open.",
+        "installed": "Installed successfully (version {version}). It starts with Windows and connects "
+                     "while MitCad is open. Right-click this icon for the options.",
+        "updated": "Updated to version {version}.",
+        "already": "The MitCad axis bridge is already running: its icon is near the clock.",
+        "close_first": "The MitCad axis bridge that is running could not be stopped. "
+                       "Quit it from its icon's menu, then run this file again.",
+        "confirm_uninstall": "Uninstall the MitCad axis bridge? Its settings and log are removed too.",
+        "uninstalled": "The MitCad axis bridge is uninstalled.",
     },
     "fr": {
         "mitcad_connected": "MitCad : connecté",
@@ -51,11 +58,16 @@ TEXT = {
         "open_log": "Ouvrir le journal",
         "autostart": "Démarrer avec Windows",
         "help": "Aide",
+        "uninstall": "Désinstaller…",
         "quit": "Quitter",
-        "running": "Le pont fonctionne. Son icône s'affiche quand MitCad est ouvert.",
-        "first_run": "Le pont tourne en arrière-plan et démarre avec Windows. "
-                     "Son icône s'affiche quand MitCad est ouvert ; clic droit pour les options.",
-        "already": "Le pont MitCad est déjà lancé. Son icône s'affiche quand MitCad est ouvert.",
+        "installed": "Installé avec succès (version {version}). Il démarre avec Windows et se connecte "
+                     "quand MitCad est ouvert. Clic droit sur cette icône pour les options.",
+        "updated": "Mis à jour en version {version}.",
+        "already": "Le pont MitCad est déjà lancé : son icône est près de l'horloge.",
+        "close_first": "Le pont MitCad déjà lancé n'a pas pu être arrêté. "
+                       "Quitte-le depuis le menu de son icône, puis relance ce fichier.",
+        "confirm_uninstall": "Désinstaller le pont MitCad ? Ses réglages et son journal sont supprimés aussi.",
+        "uninstalled": "Le pont MitCad est désinstallé.",
     },
 }
 
@@ -107,7 +119,7 @@ class BridgeThread:
 
 class Tray:
     def __init__(self, status: Status, bridge: BridgeThread, settings: desktop.Settings,
-                 autostarted: bool, language: str):
+                 language: str, announce: str | None = None):
         import pystray
 
         from . import icon as icons
@@ -115,8 +127,7 @@ class Tray:
         self.pystray, self.icons = pystray, icons
         self.status, self.bridge, self.settings = status, bridge, settings
         self.text = TEXT[language]
-        self.started = time.monotonic()
-        self.show_at_start = not autostarted
+        self.announce = announce  # "installed" or "updated": say it once the icon shows
         self._images = {}
         item = pystray.MenuItem
         self.icon = pystray.Icon(
@@ -131,6 +142,7 @@ class Tray:
                      checked=lambda _: desktop.autostart_enabled(),
                      visible=desktop.autostart_supported()),
                 item(self.text["help"], lambda: webbrowser.open(PROJECT_URL)),
+                item(self.text["uninstall"], self._uninstall, visible=desktop.is_installed() and desktop.is_frozen()),
                 pystray.Menu.SEPARATOR,
                 item(self.text["quit"], self._quit),
             ))
@@ -155,33 +167,28 @@ class Tray:
         s = self.status.get()
         return self.text["rotatrix_connected"] if s.rotatrix_connected else self.text["rotatrix_waiting"]
 
-    def _wanted_visible(self, snapshot: Snapshot) -> bool:
-        if snapshot.mitcad_running or snapshot.mitcad_connected or snapshot.error:
-            return True
-        return self.show_at_start and time.monotonic() - self.started < SHOW_AT_START
-
     def _on_status(self, snapshot: Snapshot) -> None:
         try:
             self.icon.icon = self._image(snapshot)
             self.icon.title = f"{desktop.APP_NAME}\n{self._mitcad_line()}\n{self._rotatrix_line()}"
-            self.icon.visible = self._wanted_visible(snapshot)
             self.icon.update_menu()
         except Exception:
             log.debug("Tray update failed", exc_info=True)
 
     def _setup(self, icon) -> None:
-        icon.visible = self._wanted_visible(self.status.get())
-        if icon.visible:
-            first = self.settings.get("first_run_done") is None
-            try:
-                icon.notify(self.text["first_run" if first else "running"], desktop.APP_NAME)
-            except Exception:
-                pass
-        self.settings.set("first_run_done", True)
-        # Hide the start-up icon once its time is over, if MitCad is still closed.
-        timer = threading.Timer(SHOW_AT_START + 0.5, lambda: self._on_status(self.status.get()))
-        timer.daemon = True
-        timer.start()
+        icon.visible = True
+        desktop.wait_for_quit_request(self._quit)
+        if self.announce:
+            message = self.text[self.announce].format(version=__version__)
+            timer = threading.Timer(NOTIFY_DELAY, lambda: self._notify(message))
+            timer.daemon = True
+            timer.start()
+
+    def _notify(self, message: str) -> None:
+        try:
+            self.icon.notify(message, desktop.APP_NAME)
+        except Exception:
+            log.debug("Notification failed", exc_info=True)
 
     def _open_log(self, *_) -> None:
         desktop.open_path(desktop.log_path())
@@ -190,9 +197,19 @@ class Tray:
         desktop.set_autostart(not desktop.autostart_enabled())
 
     def _quit(self, *_) -> None:
-        log.info("Quit from the tray menu")
+        log.info("Quitting")
         self.icon.visible = False
         self.bridge.stop()
+        self.icon.stop()
+
+    def _uninstall(self, *_) -> None:
+        if not desktop.ask_yes_no(self.text["confirm_uninstall"]):
+            return
+        log.info("Uninstalling from the tray menu")
+        self.icon.visible = False
+        self.bridge.stop()
+        desktop.uninstall()
+        desktop.message_box(self.text["uninstalled"])
         self.icon.stop()
 
     def run(self) -> None:
@@ -211,23 +228,38 @@ def _setup_logging() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    text = TEXT[desktop.user_language()]
+
+    if "--uninstall" in argv:  # from Windows' installed apps
+        if not desktop.ask_yes_no(text["confirm_uninstall"]):
+            return 0
+        desktop.ask_running_instance_to_quit()
+        desktop.uninstall()
+        desktop.message_box(text["uninstalled"])
+        return 0
+
+    # A downloaded executable installs itself, or updates the installed one;
+    # --portable runs it where it is (for a launcher that manages the files).
+    if desktop.needs_install() and "--portable" not in argv:
+        if not desktop.ask_running_instance_to_quit():
+            desktop.message_box(text["close_first"])
+            return 1
+        updated = desktop.install(__version__)
+        desktop.launch(desktop.installed_exe(), "--updated" if updated else "--installed")
+        return 0
+
     autostarted = desktop.AUTOSTART_ARGUMENT in argv
-    language = desktop.user_language()
     if not desktop.claim_single_instance():
         if not autostarted:
-            desktop.message_box(TEXT[language]["already"])
+            desktop.message_box(text["already"])
         return 0
     _setup_logging()
     log.info("%s %s started%s", desktop.APP_NAME, __version__, " with Windows" if autostarted else "")
-    settings = desktop.Settings()
-    if settings.get("autostart_offered") is None:
-        # Opening and closing with MitCad needs the bridge to wait in the background.
-        desktop.set_autostart(True)
-        settings.set("autostart_offered", True)
+    announce = "installed" if "--installed" in argv else "updated" if "--updated" in argv else None
 
     status = Status()
     bridge = BridgeThread(status)
-    tray = Tray(status, bridge, settings, autostarted, language)
+    tray = Tray(status, bridge, desktop.Settings(), desktop.user_language(), announce)
     bridge.start()
     try:
         tray.run()
