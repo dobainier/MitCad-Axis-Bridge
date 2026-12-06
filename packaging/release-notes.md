@@ -1,0 +1,8 @@
+**Download `mitcad-axis-bridge.exe` below and run it.** No installation is needed.
+
+- Requirements: Windows 10 or 11, MitCad 0.82 or newer, the Rotatrix app 1.6.0 or newer.
+- The bridge runs in the background and starts with Windows. Its icon shows near the clock while MitCad is open; right-click it for the status, the log and the options.
+- Windows may first show "Windows protected your PC": the executable is not signed. Click **More info**, then **Run anyway**.
+- Setup of the Rotatrix buttons and what changed: see the [README](https://github.com/dobainier/MitCad-Axis-Bridge#readme).
+
+The source code is in this repository (GPL-3.0). The licences of the software bundled in the executable are in `THIRD_PARTY_LICENSES.txt`.

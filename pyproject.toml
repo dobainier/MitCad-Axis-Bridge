@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mitcad-axis-bridge"
+dynamic = ["version"]
+description = "Drive MitCad's 3D view with a Rotatrix trackball: supports OpenAxis input from Rotatrix"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = ["openaxis>=1.0.0rc0"]
+
+[project.optional-dependencies]
+app = ["pystray>=0.19", "pillow>=10"]
+test = ["pytest>=8", "pillow>=10"]
+
+[project.scripts]
+mitcad-axis-bridge = "mitcad_axis_bridge.__main__:main"
+
+[project.gui-scripts]
+mitcad-axis-bridge-tray = "mitcad_axis_bridge.app:main"
+
+[project.urls]
+Homepage = "https://github.com/dobainier/MitCad-Axis-Bridge"
+
+[tool.hatch.version]
+path = "src/mitcad_axis_bridge/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mitcad_axis_bridge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

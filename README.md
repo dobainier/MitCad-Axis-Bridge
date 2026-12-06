@@ -1,0 +1,159 @@
+# MitCad axis bridge
+
+Drive [MitCad](https://mitcad.org)'s 3D view with a Rotatrix trackball.
+Supports OpenAxis input from Rotatrix.
+
+Hold the Rotatrix navigation key and move the ball: the view orbits about
+what is under the pointer (or the selection), pans and zooms, while the
+mouse keeps working as usual. In a 2D sketch the ball only pans and zooms.
+
+## Install (Windows)
+
+1. Download **`mitcad-axis-bridge.exe`** from the
+   [latest release](https://github.com/dobainier/MitCad-Axis-Bridge/releases/latest).
+2. Run it. Windows may first say "Windows protected your PC" because the
+   file is not signed: click **More info**, then **Run anyway**.
+
+That's all. The bridge runs in the background and starts with Windows. Its
+icon appears near the clock while MitCad is open and goes when MitCad
+closes; the connection to Rotatrix follows MitCad the same way.
+
+Right-click the icon for:
+
+- the state of the MitCad and Rotatrix connections (the ball is green when
+  both are connected, amber while waiting for Rotatrix, grey while waiting
+  for MitCad);
+- **Open the log**, to report a problem;
+- **Start with Windows**, on by default;
+- **Quit**.
+
+Requirements: Windows 10 or 11, MitCad 0.82 or newer, the Rotatrix app
+1.6.0 or newer.
+
+To uninstall: right-click the icon, untick **Start with Windows**, choose
+**Quit**, and delete the file. Its log and settings are in
+`%LOCALAPPDATA%\MitCad axis bridge`.
+
+## Rotatrix buttons
+
+Rotatrix bindings reach the bridge as virtual buttons (`openaxis_btn: N` in
+the Rotatrix config). The bridge runs:
+
+| Virtual button | Command in MitCad |
+| --- | --- |
+| 1 | switch orbit / free camera for the next gestures |
+| 2 | Fit (the whole shown model) |
+| 3 | Home view |
+| 4 | Isometric view |
+
+For example, to make physical button 3 fit the view while MitCad is in
+front, add this to the Rotatrix user config
+(`%LOCALAPPDATA%\Rotatrix\config.yaml`), then save. Check first in the
+Rotatrix editor that your profile does not already use button 3.
+
+```yaml
+additions:
+  mitcad_buttons:
+    description: MitCad axis bridge buttons
+    triggers: [ "tag:app.mitcad" ]
+    binding_selection: first_active
+    bindings:
+      - name: Fit
+        triggers: [ "btn:3" ]
+        openaxis_btn: 2
+```
+
+MitCad's own shortcut for Fit is F6, so `send_keys: [tap:f6]` works too.
+
+## Zoom direction
+
+Without the navigation key the ball is a mouse: its twist sends wheel
+notches, and MitCad zooms with the wheel in its own direction. To reverse
+it, tick **Reverse the zoom direction** in MitCad's Preferences, Navigation
+page, Mouse and Trackpad tab (it also reverses the wheel of other mice in
+MitCad, not the scrolling of lists).
+
+## How it works
+
+The bridge is a small separate program. It talks to the Rotatrix app through
+the [OpenAxis SDK](https://openaxis.rotatrix.com/) and to MitCad through
+MitCad's live MCP channel (`mitcad-cli mcp --connect`). Nothing of the SDK
+goes into MitCad, which stays MIT-licensed; MitCad exposes vendor-neutral
+view tools (MitCad 0.82, [mitcad/Mitcad#934](https://github.com/mitcad/Mitcad/issues/934)).
+
+Rotatrix computes the camera motion and asks for facts; the bridge answers
+from MitCad's tools and applies the poses:
+
+| OpenAxis | MitCad |
+| --- | --- |
+| `world.orientation` | Z up, Front view looking toward +Y, right-handed, mm |
+| `camera.pose` | `ui_camera`: eye, target, up; `fov`, or `ortho_extent` = `height` |
+| `viewport.aspect`, `viewport.cursor` | `ui_camera` `viewport` |
+| `pick.cursor`, `pick.viewport_center` (and `.selection`) | `ui_pick` |
+| `model.bounds`, `selection.bounds` | `ui_bounds` |
+| `sketch.plane`, tag `viewspace.2d` | `ui_state` (`sketch.plane`, `view_locked`) |
+| `document.id` | `ui_state` `document` |
+| `navigation.translation_scale` | a quarter of the shown model's diagonal |
+| Poses during a gesture | `ui_camera` with `motion: "move"`, at most two in flight; `motion: "end"` when the gesture ends |
+| Mouse moves during a gesture | resource `mitcad://camera` (changes MitCad did not get from the bridge) |
+| Device buttons | `ui_command`, view commands only: nothing from the trackball can change the design |
+
+Details:
+
+- The target sent to MitCad lies on the line of sight at the pivot's depth,
+  so MitCad's own orbit and the visible height stay consistent.
+- With Perspective with Orthographic Faces, MitCad stays in perspective
+  while a pose stream runs, so the bridge reports the view as perspective
+  from the start of a gesture.
+- Where rotation is locked outside a 2D sketch, the bridge keeps the
+  orientation and applies only the pan and the zoom.
+- Each gesture logs one line: the poses sent and MitCad's answer time, or
+  why the camera did not move.
+- MitCad lists the bridge among its incoming connections as
+  `mitcad-axis-bridge`; it takes one of MitCad's 8 connection slots. The
+  bridge needs MitCad's live channel (not started with `--no-mcp`).
+
+Known limits: the orbit pivot is not drawn (MitCad has no tool for an
+external marker yet); a change of field of view during a gesture is
+ignored; the camera mode chosen with virtual button 1 is not kept across
+restarts.
+
+## From source
+
+With Python 3.11 or newer:
+
+```sh
+python -m pip install --pre ".[app]"
+mitcad-axis-bridge-tray      # the tray application
+mitcad-axis-bridge --help    # the command-line bridge, with a console log
+```
+
+Tests (no device needed; they run against a fake MitCad and drive the SDK's
+real navigation session):
+
+```sh
+python -m pip install --pre ".[test]"
+python -m pytest
+```
+
+The Windows executable is built by GitHub Actions
+(`.github/workflows/build.yml`) for every change, and published as a release
+for every `v*` tag.
+
+## Licence
+
+GPL-3.0-only ([LICENSE](LICENSE)). The OpenAxis SDK, a dependency, is
+offered under the Elastic License 2.0 or GPLv3; this bridge uses it under
+GPLv3. The executable bundles Python and other open-source packages; their
+licences are in `THIRD_PARTY_LICENSES.txt` with each release. OpenAxis and
+Rotatrix are names of Icebound Flame LLC; MitCad is MitCad's. This bridge is
+an independent project, not made or endorsed by either.
+
+## Changes
+
+- **0.5.0**: Windows executable with a tray icon; starts with Windows, shows
+  and connects while MitCad runs; no Python needed.
+- **0.3.0**: device buttons through Rotatrix virtual buttons (`openaxis_btn`).
+- **0.2.0**: poses pipelined (up to two in flight); orbit/free camera toggle;
+  one log line per gesture.
+- **0.1.0**: first version.

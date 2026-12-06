@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install --pre ".[test,app]"
+      - name: Test
+        run: python -m pytest -q
+
+  windows-exe:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install --pre ".[app]" pyinstaller pip-licenses
+      - name: Licences of the bundled software
+        shell: bash
+        run: |
+          python -m piplicenses --with-license-file --no-license-path --format=plain-vertical \
+            --output-file THIRD_PARTY_LICENSES.txt
+          python -c "import os, shutil, sys; shutil.copy(os.path.join(sys.base_prefix, 'LICENSE.txt'), 'PYTHON_LICENSE.txt')"
+      - name: Icon
+        run: python -c "from mitcad_axis_bridge.icon import save_ico; save_ico('icon.ico')"
+      - name: Build the executable
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed \
+            --name mitcad-axis-bridge --icon icon.ico \
+            --collect-submodules websockets --collect-submodules openaxis \
+            --hidden-import pystray._win32 \
+            --add-data "LICENSE;." --add-data "THIRD_PARTY_LICENSES.txt;." --add-data "PYTHON_LICENSE.txt;." \
+            packaging/windows/entry.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mitcad-axis-bridge-windows
+          path: |
+            dist/mitcad-axis-bridge.exe
+            THIRD_PARTY_LICENSES.txt
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/mitcad-axis-bridge.exe THIRD_PARTY_LICENSES.txt \
+            --title "MitCad axis bridge ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
