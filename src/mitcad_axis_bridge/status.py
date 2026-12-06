@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """The bridge's state, shared with the tray icon (another thread)."""
 from __future__ import annotations
 

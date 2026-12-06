@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """The bridge: one MitCad instance ↔ the Rotatrix app, reconnecting both ends."""
 from __future__ import annotations
 

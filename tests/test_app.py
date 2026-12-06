@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """The tray application's logic, with a stand-in for pystray (no desktop needed)."""
 from __future__ import annotations
 

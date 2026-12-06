@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Write THIRD_PARTY_LICENSES.txt: the full licence texts of what the executable bundles.
 
 The bridge's runtime dependencies (``mitcad-axis-bridge[app]``, followed

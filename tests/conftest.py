@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Test setup: find the OpenAxis SDK, stub its transport when it is not installed.
 
 The tests never open a WebSocket: they drive the SDK's navigation session

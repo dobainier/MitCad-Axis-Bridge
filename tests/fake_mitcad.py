@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """A stand-in for ``mitcad-cli mcp --connect``: MitCad 0.82's live tools, in memory.
 
 Speaks newline-delimited JSON-RPC on stdio. Every tool call is appended as one

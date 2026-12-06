@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Entry point of the Windows executable (PyInstaller)."""
 import sys
 

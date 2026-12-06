@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Minimal MCP client over a child process's stdio (``mitcad-cli mcp --connect``).
 
 Newline-delimited JSON-RPC 2.0, as MitCad's bridge speaks it. Requests may

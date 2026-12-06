@@ -146,15 +146,22 @@ for a pushed `v*` tag.
 
 ## Licence
 
-GPL-3.0-only ([LICENSE](LICENSE)). The OpenAxis SDK, a dependency, is
-offered under the Elastic License 2.0 or GPLv3; this bridge uses it under
-GPLv3. The executable bundles Python and other open-source packages; their
-licences are in `THIRD_PARTY_LICENSES.txt` with each release. OpenAxis and
-Rotatrix are names of Icebound Flame LLC; MitCad is MitCad's. This bridge is
-an independent project, not made or endorsed by either.
+The bridge's own code is under the Zero-Clause BSD licence (0BSD,
+[LICENSE](LICENSE)): anyone may use, copy, change and distribute it, for any
+purpose, in open or closed software, without conditions or credit.
+
+The executable also bundles the OpenAxis SDK (offered under the Elastic
+License 2.0 or GPLv3, used here under GPLv3), Python and other open-source
+packages, each under its own licence; their texts are in
+`THIRD_PARTY_LICENSES.txt` with each release. Because of the SDK, the
+executable as a whole is distributed under the GPLv3's terms; its source is
+this repository and the SDK's. OpenAxis and Rotatrix are names of Icebound
+Flame LLC; MitCad is MitCad's. This bridge is an independent project, not
+made or endorsed by either.
 
 ## Changes
 
+- **0.6.1**: the bridge's own code is now under 0BSD (was GPL-3.0-only).
 - **0.6.0**: installs itself (Start menu, Windows' installed apps, start with
   Windows) and announces it; Uninstall… in the icon's menu; updates by
   running a newer download; the icon always shows; `--portable` mode.

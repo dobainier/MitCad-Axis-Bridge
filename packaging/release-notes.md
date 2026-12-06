@@ -5,4 +5,4 @@
 - Windows may first show "Windows protected your PC": the executable is not signed. Click **More info**, then **Run anyway**.
 - Setup of the Rotatrix buttons and what changed: see the [README](https://github.com/dobainier/MitCad-Axis-Bridge#readme).
 
-The source code is in this repository (GPL-3.0). The licences of the software bundled in the executable are in `THIRD_PARTY_LICENSES.txt`.
+The bridge's source code is in this repository, under 0BSD (free for any use). The licences of the software bundled in the executable are in `THIRD_PARTY_LICENSES.txt`.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Desktop integration: data folder, settings, one instance, start with Windows."""
 from __future__ import annotations
 

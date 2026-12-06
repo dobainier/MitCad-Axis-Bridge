@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Device buttons → MitCad view commands, through an allowlist.
 
 Rotatrix bindings reach the bridge as OpenAxis virtual buttons

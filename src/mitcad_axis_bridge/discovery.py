@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Find mitcad-cli and the MitCad instance to drive."""
 from __future__ import annotations
 
