@@ -249,19 +249,15 @@ def test_poses_are_pipelined_but_bounded_and_kept_in_order(tmp_path):
         adapter.reference = reference
         context = Context(view.generation, state, False)
         start = CameraPose.from_value(cam.pose_value(reference))
-        loop = asyncio.get_running_loop()
-        began = loop.time()
         peak = 0
         for i in range(6):
             pose = CameraPose(t=(float(i), -200.0, 0.0), r=start.r, fov=start.fov)
             result = await adapter.apply_camera(context, pose, None, None)
             assert result.success
             peak = max(peak, len(adapter._in_flight))
-        sending = loop.time() - began
         await adapter.drain()
-        assert peak <= MAX_POSES_IN_FLIGHT
-        # Six answers of 50 ms each: sending did not wait for all of them.
-        assert sending < 0.30
+        # Two poses were in flight at once (no wait for each answer), never more.
+        assert peak == MAX_POSES_IN_FLIGHT
         eyes = [c["args"]["eye"][0] for c in calls(log, "ui_camera") if c["args"].get("motion") == "move"]
         assert eyes == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
         await mcp.close()
