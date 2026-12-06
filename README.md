@@ -152,6 +152,8 @@ an independent project, not made or endorsed by either.
 
 ## Changes
 
+- **0.5.1**: the full licence texts of the bundled software in
+  `THIRD_PARTY_LICENSES.txt`.
 - **0.5.0**: Windows executable with a tray icon; starts with Windows, shows
   and connects while MitCad runs; no Python needed.
 - **0.3.0**: device buttons through Rotatrix virtual buttons (`openaxis_btn`).
