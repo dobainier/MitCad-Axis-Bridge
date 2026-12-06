@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """Conversions between MitCad's live camera and OpenAxis navigation values.
 
 Pure functions only: no I/O, no SDK transport. MitCad's MCP channel reports

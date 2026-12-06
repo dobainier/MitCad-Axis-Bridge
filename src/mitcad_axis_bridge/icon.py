@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """The bridge's icon, drawn with Pillow: a ball with an orbit ring.
 
 The ball's colour says the state: grey while waiting for MitCad, amber while

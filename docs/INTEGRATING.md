@@ -121,10 +121,11 @@ newer ones; with two poses in flight the view follows at MitCad's frame rate.
 
 ## 3. Reusing the code
 
-The approach, the mapping above and MitCad's tools are free for anyone to
-implement. The code in this repository is GPL-3.0-only (it links the
-OpenAxis SDK under GPLv3). To reuse parts of it in the Rotatrix app under
-other terms, contact the maintainer through this repository's issues.
+The code in this repository is under the Zero-Clause BSD licence (0BSD):
+take any part of it into the Rotatrix app or anywhere else, under any
+licence, without asking and without credit. (The released executable
+bundles your SDK under its GPLv3 option; that concerns the executable only,
+not this code.)
 
 Where to look:
 

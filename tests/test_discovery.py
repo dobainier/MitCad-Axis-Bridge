@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 from mitcad_axis_bridge.discovery import Instance, choose_instance
 
 A, B = Instance("a", 100), Instance("b", 200)

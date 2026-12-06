@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Drive MitCad's 3D view with a Rotatrix trackball: supports OpenAxis input from Rotatrix"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "GPL-3.0-only"
+license = "0BSD"
 license-files = ["LICENSE"]
 dependencies = ["openaxis>=1.0.0rc0"]
 

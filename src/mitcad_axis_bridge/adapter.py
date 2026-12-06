@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: 0BSD
 """OpenAxis camera adapter backed by MitCad's live MCP tools (MitCad 0.82+).
 
 The SDK's AsyncNavigationSession calls these coroutines on the bridge's event
