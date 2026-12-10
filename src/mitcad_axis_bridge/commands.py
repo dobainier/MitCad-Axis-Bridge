@@ -27,6 +27,7 @@ VIEW_COMMANDS = {
     "view.bottom": "view.bottom",
     "view.iso": "view.iso",
     "view.isometric": "view.iso",
+    "view.look_at": "view.look_at",
     "view.orthographic": "view.orthographic",
     "view.perspective": "view.perspective",
     "view.perspective_orthographic_faces": "view.perspective_orthographic_faces",
@@ -41,6 +42,7 @@ VIRTUAL_BUTTONS = {
     2: "view.fit",
     3: "view.home",
     4: "view.iso",
+    5: "view.look_at",
 }
 
 

@@ -45,6 +45,7 @@ the Rotatrix config). The bridge runs:
 | 2 | Fit (the whole shown model) |
 | 3 | Home view |
 | 4 | Isometric view |
+| 5 | Look At (straight at the selected plane, planar face or sketch) |
 
 For example, to make physical button 3 fit the view while MitCad is in
 front, add this to the Rotatrix user config
@@ -161,6 +162,8 @@ made or endorsed by either.
 
 ## Changes
 
+- **0.7.0**: virtual button 5 runs Look At; `view.look_at` is accepted as a
+  named command too.
 - **0.6.1**: the bridge's own code is now under 0BSD (was GPL-3.0-only).
 - **0.6.0**: installs itself (Start menu, Windows' installed apps, start with
   Windows) and announces it; Uninstall… in the icon's menu; updates by
