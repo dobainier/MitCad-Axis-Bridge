@@ -28,9 +28,10 @@ For the integration catalog:
 
 Device buttons reach the bridge as virtual buttons (`openaxis_btn`), since a
 Rotatrix binding cannot send a named command: 1 switches orbit and free
-camera (through the hint tags), 2 is Fit, 3 Home, 4 Isometric. Named
-`command.execute` requests (`view.fit`, `view.home`, `view.front` … `view.iso`,
-`view.orthographic`, `view.perspective`) work too, through an allowlist.
+camera (through the hint tags), 2 is Fit, 3 Home, 4 Isometric, 5 Look At.
+Named `command.execute` requests (`view.fit`, `view.home`, `view.front` …
+`view.iso`, `view.look_at`, `view.orthographic`, `view.perspective`) work
+too, through an allowlist.
 
 ## 2. Build MitCad support into the Rotatrix app
 

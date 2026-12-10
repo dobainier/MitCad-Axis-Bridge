@@ -335,9 +335,10 @@ def test_virtual_buttons_run_their_command_once_per_press(tmp_path):
         listener.on_buttons(0)      # both up
         listener.on_buttons(0b10)   # button 2 again
         listener.on_buttons(1 << 9)  # button 10: no command
-        await until(lambda: len(calls(log, "ui_command")) == 2 and toggled)
+        listener.on_buttons(1 << 4)  # button 5: look at
+        await until(lambda: len(calls(log, "ui_command")) == 3 and toggled)
         await asyncio.sleep(0.05)
-        assert [c["args"]["id"] for c in calls(log, "ui_command")] == ["view.fit", "view.fit"]
+        assert [c["args"]["id"] for c in calls(log, "ui_command")] == ["view.fit", "view.fit", "view.look_at"]
         assert toggled == [True]
         await mcp.close()
     asyncio.run(scenario())
