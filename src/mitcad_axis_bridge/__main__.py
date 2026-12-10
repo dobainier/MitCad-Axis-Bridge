@@ -19,6 +19,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url", default="ws://127.0.0.1:6607", help="the Rotatrix app's OpenAxis endpoint")
     parser.add_argument("--lock-roll", action=argparse.BooleanOptionalAction, default=None,
                         help="ask Rotatrix to keep the view upright (default: Rotatrix's profile decides)")
+    parser.add_argument("--lock-sketch-rotation", action="store_true",
+                        help="keep to MitCad's rotation lock in sketches: pan and zoom only there "
+                             "(default: the ball orbits in sketches too)")
     parser.add_argument("--log-level", default="info", choices=("debug", "info", "warning"))
     parser.add_argument("--log-file", help="also write the log to this file")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -37,7 +40,8 @@ def main(argv: list[str] | None = None) -> int:
               "  python -m pip install --pre openaxis", file=sys.stderr)
         return 2
 
-    options = Options(cli=args.cli, instance=args.instance, url=args.url, lock_roll=args.lock_roll)
+    options = Options(cli=args.cli, instance=args.instance, url=args.url, lock_roll=args.lock_roll,
+                      lock_sketch_rotation=(lambda: True) if args.lock_sketch_rotation else None)
     try:
         asyncio.run(run(options))
     except KeyboardInterrupt:

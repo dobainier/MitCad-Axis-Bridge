@@ -90,6 +90,10 @@ program. Everything MitCad exposes is documented in MitCad's
   consistent after the gesture.
 - MitCad does not enforce `view_locked`: where rotation is locked outside a
   2D sketch, keep the orientation and apply only the pan and the zoom.
+- In a sketch MitCad reports the rotation locked until its Lock Rotation
+  frees it for that sketch. The bridge orbits there anyway by default (its
+  users asked for it; MitCad's Look At turns back onto the sketch) and keeps
+  to the lock only with its *Lock rotation in sketches* option.
 
 ### Following changes made in MitCad
 

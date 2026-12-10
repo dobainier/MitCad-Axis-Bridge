@@ -197,13 +197,38 @@ def test_a_mouse_move_during_a_gesture_is_reported_to_rotatrix(tmp_path):
     asyncio.run(scenario())
 
 
+SKETCH_S1 = {"mode": "sketch", "view_locked": "rotation", "sketch": {
+    "uid": "S1", "plane": {"origin": [0, 0, 5], "normal": [0, 0, 1], "x_axis": [1, 0, 0]}}}
+
+
+def test_a_sketch_orbits_by_default_despite_mitcads_rotation_lock(tmp_path):
+    async def scenario():
+        mcp, log = await start_mitcad(tmp_path)
+        await mcp.call_tool("test_set_state", SKETCH_S1)
+        await mcp.call_tool("ui_camera", {"projection": "orthographic"})
+        view = MitCadView(mcp)
+        state = await view.read_state()
+        await view.read_view()
+        assert not state.view_locked
+        assert "viewspace.2d" not in view.tags() and "workspace.sketch" in view.tags()
+        adapter = MitCadAdapter(view)
+        context = await adapter.capture_context()
+        assert not context.in_2d
+        assert (await (await adapter.begin_query(context)).resolve("sketch.plane"))["origin"] == [0.0, 0.0, 5.0]
+        # Asking for the lock applies at the next state read.
+        locked = [True]
+        view.lock_sketch_rotation = lambda: locked[0]
+        assert (await view.read_state()).view_locked and "viewspace.2d" in view.tags()
+        await mcp.close()
+    asyncio.run(scenario())
+
+
 def test_a_sketch_with_rotation_locked_is_a_2d_view(tmp_path):
     async def scenario():
         mcp, log = await start_mitcad(tmp_path)
-        await mcp.call_tool("test_set_state", {"mode": "sketch", "view_locked": "rotation", "sketch": {
-            "uid": "S1", "plane": {"origin": [0, 0, 5], "normal": [0, 0, 1], "x_axis": [1, 0, 0]}}})
+        await mcp.call_tool("test_set_state", SKETCH_S1)
         await mcp.call_tool("ui_camera", {"projection": "orthographic"})
-        view = MitCadView(mcp)
+        view = MitCadView(mcp, lock_sketch_rotation=lambda: True)
         await view.read_state()
         await view.read_view()
         assert "viewspace.2d" in view.tags() and "workspace.sketch" in view.tags()

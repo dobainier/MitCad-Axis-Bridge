@@ -7,6 +7,7 @@ import logging
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import Callable
 
 from openaxis.async_navigation_session import AsyncNavigationSession
 from openaxis.client import OpenAxisClient
@@ -37,6 +38,9 @@ class Options:
     instance: str | None = None
     url: str = "ws://127.0.0.1:6607"
     lock_roll: bool | None = None
+    # Keep to MitCad's rotation lock in sketches (pan and zoom only there);
+    # read again at every state poll, so a change applies at once.
+    lock_sketch_rotation: Callable[[], bool] | None = None
 
 
 async def run(options: Options, status: Status | None = None) -> None:
@@ -100,7 +104,7 @@ async def run_instance(cli: Path, instance: Instance, options: Options, status: 
         client_name=CLIENT_NAME, client_version=__version__, on_notification=on_notification)
     log.info("Connected to MitCad %s (process %d)", mcp.server_info.get("version", ""), instance.pid)
     status.update(mitcad_connected=True)
-    view = MitCadView(mcp)
+    view = MitCadView(mcp, options.lock_sketch_rotation)
     try:
         await view.read_state()
         await view.read_view()
