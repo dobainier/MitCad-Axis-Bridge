@@ -12,7 +12,8 @@ import asyncio
 import logging
 import time
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Callable
 
 from openaxis.navigation import UNAVAILABLE
 from openaxis.navigation_session import WriteResult
@@ -68,8 +69,12 @@ class EditorState:
 class MitCadView:
     """Cached state of the MitCad design the bridge drives."""
 
-    def __init__(self, mcp: McpConnection):
+    def __init__(self, mcp: McpConnection, lock_sketch_rotation: Callable[[], bool] | None = None):
         self.mcp = mcp
+        # MitCad locks the rotation in a sketch until Lock Rotation frees it.
+        # The bridge keeps to that lock only when asked: by default the ball
+        # orbits in sketches too (Look At turns back onto the sketch).
+        self.lock_sketch_rotation = lock_sketch_rotation or (lambda: False)
         self.state: EditorState | None = None
         self.view: cam.ViewSnapshot | None = None
         self.generation = 0
@@ -77,6 +82,8 @@ class MitCadView:
 
     async def read_state(self) -> EditorState:
         state = EditorState.from_reply(await self.mcp.call_tool("ui_state"))
+        if state.mode == "sketch" and state.view_locked and not self.lock_sketch_rotation():
+            state = replace(state, view_locked=False)
         if self.state is None or state.binding != self.state.binding:
             self.generation += 1
         self.state = state

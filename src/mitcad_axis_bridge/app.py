@@ -36,6 +36,7 @@ TEXT = {
         "rotatrix_waiting": "Rotatrix: waiting for the Rotatrix app",
         "open_log": "Open the log",
         "autostart": "Start with Windows",
+        "lock_sketch": "Lock rotation in sketches",
         "help": "Help",
         "uninstall": "Uninstall…",
         "quit": "Quit",
@@ -57,6 +58,7 @@ TEXT = {
         "rotatrix_waiting": "Rotatrix : en attente de l'application Rotatrix",
         "open_log": "Ouvrir le journal",
         "autostart": "Démarrer avec Windows",
+        "lock_sketch": "Bloquer la rotation dans les esquisses",
         "help": "Aide",
         "uninstall": "Désinstaller…",
         "quit": "Quitter",
@@ -72,11 +74,20 @@ TEXT = {
 }
 
 
+LOCK_SKETCH_SETTING = "lock_sketch_rotation"
+
+
+def lock_sketch_rotation(settings: desktop.Settings) -> bool:
+    """Whether the bridge keeps to MitCad's rotation lock in sketches (off by default)."""
+    return bool(settings.get(LOCK_SKETCH_SETTING, False))
+
+
 class BridgeThread:
     """The asyncio bridge on a background thread, restarted if it ever fails."""
 
-    def __init__(self, status: Status):
+    def __init__(self, status: Status, lock_sketch_rotation=None):
         self.status = status
+        self.lock_sketch_rotation = lock_sketch_rotation
         self._loop: asyncio.AbstractEventLoop | None = None
         self._task: asyncio.Task | None = None
         self._thread = threading.Thread(target=self._main, name="bridge", daemon=True)
@@ -93,7 +104,7 @@ class BridgeThread:
         async def supervise():
             while True:
                 try:
-                    await run(Options(), self.status)
+                    await run(Options(lock_sketch_rotation=self.lock_sketch_rotation), self.status)
                 except asyncio.CancelledError:
                     raise
                 except Exception:
@@ -141,6 +152,8 @@ class Tray:
                 item(self.text["autostart"], self._toggle_autostart,
                      checked=lambda _: desktop.autostart_enabled(),
                      visible=desktop.autostart_supported()),
+                item(self.text["lock_sketch"], self._toggle_lock_sketch,
+                     checked=lambda _: lock_sketch_rotation(self.settings)),
                 item(self.text["help"], lambda: webbrowser.open(PROJECT_URL)),
                 item(self.text["uninstall"], self._uninstall, visible=desktop.is_installed() and desktop.is_frozen()),
                 pystray.Menu.SEPARATOR,
@@ -192,6 +205,9 @@ class Tray:
 
     def _open_log(self, *_) -> None:
         desktop.open_path(desktop.log_path())
+
+    def _toggle_lock_sketch(self, *_) -> None:
+        self.settings.set(LOCK_SKETCH_SETTING, not lock_sketch_rotation(self.settings))
 
     def _toggle_autostart(self, *_) -> None:
         desktop.set_autostart(not desktop.autostart_enabled())
@@ -258,8 +274,9 @@ def main(argv: list[str] | None = None) -> int:
     announce = "installed" if "--installed" in argv else "updated" if "--updated" in argv else None
 
     status = Status()
-    bridge = BridgeThread(status)
-    tray = Tray(status, bridge, desktop.Settings(), desktop.user_language(), announce)
+    settings = desktop.Settings()
+    bridge = BridgeThread(status, lambda: lock_sketch_rotation(settings))
+    tray = Tray(status, bridge, settings, desktop.user_language(), announce)
     bridge.start()
     try:
         tray.run()

@@ -5,7 +5,9 @@ Supports OpenAxis input from Rotatrix.
 
 Hold the Rotatrix navigation key and move the ball: the view orbits about
 what is under the pointer (or the selection), pans and zooms, while the
-mouse keeps working as usual. In a 2D sketch the ball only pans and zooms.
+mouse keeps working as usual. The ball orbits in sketches too (Look At turns
+the view back onto the sketch); **Lock rotation in sketches** in the icon's
+menu keeps to MitCad's lock there instead, so that the ball only pans and zooms.
 
 ## Install (Windows)
 
@@ -23,7 +25,8 @@ While it waits it does almost nothing: it checks for MitCad every two
 seconds.
 
 Right-click the icon for the connections' state, **Open the log** (to report
-a problem), **Start with Windows**, **Uninstall…** and **Quit**. It is also
+a problem), **Start with Windows**, **Lock rotation in sketches**,
+**Uninstall…** and **Quit**. It is also
 in the Start menu.
 
 To update, download the new version and run it: it replaces the installed
@@ -162,6 +165,9 @@ made or endorsed by either.
 
 ## Changes
 
+- **0.8.0**: the ball orbits in sketches by default; **Lock rotation in
+  sketches** in the icon's menu (or `--lock-sketch-rotation`) keeps to
+  MitCad's lock there.
 - **0.7.0**: virtual button 5 runs Look At; `view.look_at` is accepted as a
   named command too.
 - **0.6.1**: the bridge's own code is now under 0BSD (was GPL-3.0-only).

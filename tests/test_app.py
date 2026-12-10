@@ -155,6 +155,18 @@ def test_the_bridge_thread_stops_cleanly(monkeypatch):
     assert not thread._thread.is_alive()
 
 
+def test_the_sketch_lock_toggle_is_saved(fake_pystray, tmp_path):
+    from mitcad_axis_bridge import app
+    settings = desktop.Settings(tmp_path / "settings.json")
+    tray = app.Tray(Status(), IdleBridge(), settings, "fr")
+    assert "Bloquer la rotation dans les esquisses" in labels(tray)
+    assert not app.lock_sketch_rotation(settings)
+    tray._toggle_lock_sketch()
+    assert app.lock_sketch_rotation(desktop.Settings(tmp_path / "settings.json"))
+    tray._toggle_lock_sketch()
+    assert not app.lock_sketch_rotation(settings)
+
+
 def test_settings_survive_a_restart(tmp_path):
     first = desktop.Settings(tmp_path / "settings.json")
     first.set("first_run_done", True)
